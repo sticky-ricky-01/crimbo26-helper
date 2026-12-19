@@ -157,6 +157,29 @@ async function run(browser, scenario, overrides = {}, turns = 1) {
 		await page.addScriptTag({ path: 'relay/crimbo26_mine.js' });
 		const ready = () => page.waitForFunction(() => !document.querySelector('#ehlminepilego').disabled);
 		await ready();
+		if (scenario === 'distance') {
+			await page.evaluate(() => {
+				const veins = window.c26acc().poi['Gem Vein'];
+				veins.splice(0, veins.length, ...['0, -1', '1, 1', '-574, -605', '-567, -615', '900, 0']
+					.map((xy, i) => ({ i: 20 + i, xy, h: 'vein' + i, t: i === 4 ? 'Ruby' : 'Diamond' })));
+			});
+			const order = page.getByLabel('Farthest veins first');
+			assert.equal(await order.isChecked(), false);
+			await page.fill('#accfilter', 'Diamond');
+			const mine = async budget => {
+				await page.fill('#ehlmineveinn', String(budget));
+				await page.click('#ehlmineveingo');
+				await ready();
+			};
+			await mine(2); // The near vein is first in game order.
+			await order.check();
+			await mine(2); // The farthest eligible vein jumps ahead of the queued ones.
+			await order.uncheck();
+			await mine(4); // Resume game order, skipping both completed veins.
+			assert.deepEqual(await page.evaluate(() => window.calls),
+				['vein0', 'choice.php', 'vein3', 'choice.php', 'vein1', 'choice.php', 'vein2', 'choice.php']);
+			return;
+		}
 		if (scenario === 'filter' || scenario === 'changedFilter') {
 			const mine = async (filter, budget) => {
 				await page.fill('#accfilter', filter);
@@ -261,6 +284,8 @@ async function main() {
 			assert.match(uncertain.log, /unconfirmed/);
 		}
 		console.log('PASS vein inventory, five-turn hematite, 74 diamond turns, repeated forms and uncertain results');
+		await run(browser, 'distance');
+		console.log('PASS farthest matching vein first and return to game order across waves');
 		await run(browser, 'filter');
 		await run(browser, 'changedFilter');
 		console.log('PASS vein filter changes between waves and during a wave');

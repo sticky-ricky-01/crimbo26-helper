@@ -74,6 +74,8 @@ var LOG_ID = 'ehlminelog';
 var STOP_ID = 'ehlminestop';
 var ELEM_ID = 'ehlmineelem';
 var ELEM_KEY = 'c26mineelem';
+var VEIN_ORDER_KEY = 'c26mineveinfar';
+var veinOrderBox;
 var RES_ID = 'ehlmineres';
 var RES_LOG_ID = 'ehlminereslog';
 
@@ -131,9 +133,7 @@ var JOBS = {
 		button: /\bmine\b.*\bvein\b/i,
 		// A turn apiece, said by the button; see COST.
 		units: function (label) { var m = COST.exec(label); return m ? +m[1] : 1; },
-		// The list's own order, which is by zone name. A point of interest is
-		// reached by its coordinates and not walked to, so for a vein no order
-		// is cheaper than any other and the list's own is the least surprising.
+		// Start in the game's order unless the player opted into distance sorting.
 		farthest: false,
 		elements: false,
 		// THE FILTER BOX NARROWS THIS ONE. A vein's row names the kind of vein
@@ -192,6 +192,7 @@ var turns = {};
 var elem = '';
 try {
 	elem = localStorage.getItem(ELEM_KEY) || '';
+	JOBS.vein.farthest = localStorage.getItem(VEIN_ORDER_KEY) === '1';
 } catch (e) {}
 Object.keys(JOBS).forEach(function (k) {
 	tried[k] = {};
@@ -707,6 +708,7 @@ function drawStatus() {
 	});
 	var sel = document.getElementById(ELEM_ID);
 	if (sel) sel.disabled = busy();
+	if (veinOrderBox) veinOrderBox.disabled = busy();
 	var res = document.getElementById(RES_ID);
 	if (res) {
 		res.disabled = busy() || !resistanceTarget();
@@ -733,7 +735,8 @@ function goLabel(k) {
 	var n = turns[k], t = n + ' ' + plural(n, 'turn');
 	if (k === 'vein') {
 		var f = JOBS.vein.filtered ? pageFilter() : null;
-		return 'Mine ' + t + ' of veins' + (f ? ' matching ' + quoted(f.text) : '');
+		return 'Mine ' + t + ' of veins' + (f ? ' matching ' + quoted(f.text) : '')
+			+ (JOBS.vein.farthest ? ', farthest from the entrance first' : '');
 	}
 	return 'Take ' + t + ' of ' + (elem ? elem + ' ' : '') + 'piles';
 }
@@ -1195,9 +1198,7 @@ function addJob(b, k) {
 	var label = document.createElement('label');
 	label.htmlFor = boxId(k);
 	label.title = k === 'vein'
-		? 'How many adventures to spend mining Gem Veins, one after the next, '
-			+ 'in the order the list has them. With the Filter box above in '
-			+ 'use, only the veins it leaves on screen are mined'
+		? 'How many adventures to spend mining Gem Veins that match the Filter box above'
 		: 'How many adventures to spend taking Gem Piles, farthest from the '
 			+ 'entrance first. Check the resistance settings below before starting.';
 	var box = document.createElement('input');
@@ -1223,6 +1224,24 @@ function addJob(b, k) {
 	go.textContent = goLabel(k);
 	go.addEventListener('click', function () { start(k); });
 	b.appendChild(go);
+}
+
+function addVeinOrder(parent) {
+	var label = node(parent, 'label');
+	label.title = 'Mine matching veins by straight-line distance from the entrance, starting with the farthest.';
+	veinOrderBox = node(label, 'input');
+	veinOrderBox.type = 'checkbox';
+	veinOrderBox.id = 'ehlmineveinfar';
+	veinOrderBox.checked = JOBS.vein.farthest;
+	veinOrderBox.addEventListener('change', function () {
+		// Rebuild from the live list on the next wave, including when switching
+		// back to game order. Keep completed pickups marked as tried.
+		releaseQueue('vein');
+		JOBS.vein.farthest = veinOrderBox.checked;
+		try { localStorage.setItem(VEIN_ORDER_KEY, veinOrderBox.checked ? '1' : ''); } catch (e) {}
+		drawStatus();
+	});
+	label.appendChild(document.createTextNode(' Farthest veins first'));
 }
 
 // WHICH ELEMENT, and "Any" for all five. A menu rather than five checkboxes:
@@ -1341,6 +1360,7 @@ function build() {
 	addJob(piles, 'pile');
 	var veins = node(actions, 'div', 'ehlveins');
 	addJob(veins, 'vein');
+	addVeinOrder(veins);
 	addResistance(actions);
 	var status = node(b, 'div', 'ehlprogress');
 

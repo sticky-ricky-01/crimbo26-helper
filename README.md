@@ -186,8 +186,14 @@ A number box and a button for each kind, plus an element menu and a Stop:
 
 | | budget | order | |
 |---|---|---|---|
-| **Gem Vein** | turns | the list's own | 1 adventure each |
+| **Gem Vein** | turns | game order or farthest first | 1 adventure each |
 | **Gem Pile** | turns | farthest from the entrance first | 1 adventure each |
+
+Check **Farthest veins first** beside **Mine veins** to mine the matching
+veins in descending order of straight-line distance from (0, 0), just like
+piles. The browser remembers this setting. It starts off. Uncheck it between
+waves to return to game order. The **Farthest first** checkbox above controls
+the visible lists independently.
 
 **Farthest first** for the piles is about contention, not cost: a point of
 interest is reached by its coordinates and not walked to, so distance costs
