@@ -777,14 +777,22 @@ function controlBar() {
 	return bar;
 }
 
-function addBox(bar, id, key, text, title, get, set) {
-	if (!bar || document.getElementById(id)) return;
+function checkbox(bar, id, text, title) {
 	var label = document.createElement('label');
 	label.htmlFor = id;
 	label.title = title;
 	var box = document.createElement('input');
 	box.type = 'checkbox';
 	box.id = id;
+	label.appendChild(box);
+	label.appendChild(document.createTextNode(' ' + text));
+	bar.appendChild(label);
+	return box;
+}
+
+function addBox(bar, id, key, text, title, get, set) {
+	if (!bar || document.getElementById(id)) return;
+	var box = checkbox(bar, id, text, title);
 	box.checked = get();
 	box.addEventListener('change', function () {
 		set(box.checked);
@@ -801,9 +809,38 @@ function addBox(bar, id, key, text, title, get, set) {
 		// this way, and nothing else would have told it.
 		buildSheets();
 	});
-	label.appendChild(box);
-	label.appendChild(document.createTextNode(' ' + text));
-	bar.appendChild(label);
+}
+
+// Use the game's Filter box so the list and Mine veins share one matcher.
+// The preset follows the actual field, including a filter restored by KoL.
+function addDiamondFilter(bar) {
+	var field = document.getElementById('accfilter');
+	if (!field || document.getElementById('ehldiamonds')) return;
+	var pattern = 'The (Awful|Bestial|Calamitous|Detestable|Evil|Fiendish|Grody|Horrible|'
+		+ 'Insufferable|Junk|Karmic|Loathsome|Malignant|Nasty|Obscene|Pernicious|Quiet|'
+		+ 'Ruined|Scary|Terrible|Uninviting|Vexatious|Wretched)';
+	var box = checkbox(bar, 'ehldiamonds', 'Filter diamonds',
+		'Show Hell diamond areas and mine only matching veins. Uncheck to restore your previous filter.');
+	var previous = '';
+	function sync() {
+		box.checked = field.value === pattern;
+		if (!box.checked) previous = '';
+	}
+	function apply(value) {
+		field.value = value;
+		field.dispatchEvent(new Event('input', { bubbles: true }));
+	}
+	box.addEventListener('change', function () {
+		if (box.checked) previous = field.value;
+		apply(box.checked ? pattern : previous);
+	});
+	field.addEventListener('input', sync);
+	var clear = document.getElementById('accclear');
+	if (clear) clear.addEventListener('click', function () {
+		// Clear can reset the field without firing an input event.
+		if (box.checked) apply('');
+	});
+	sync();
 }
 
 // How many a list shows. Beside its checkbox rather than in the view, because
@@ -905,6 +942,7 @@ function addBoxes() {
 				+ '. Gem piles are never filtered.',
 		function () { return nameOn; }, function (v) { nameOn = v; });
 
+	addDiamondFilter(bar);
 	addStatus(bar);
 }
 

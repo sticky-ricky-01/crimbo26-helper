@@ -194,6 +194,12 @@ interest is reached by its coordinates and not walked to, so distance costs
 nothing — but the labyrinth is shared and dug outward from one entrance, so the
 near piles are the ones everybody else is standing next to.
 
+**Filter diamonds** next to **Filter names** fills the Filter box with the
+23 area prefixes for Hell diamonds. This narrows the room list and **Mine
+veins** to matching areas. Drops can still vary. Uncheck it to restore your
+previous filter on this page. Editing the box switches the preset off, and
+**Clear** removes the filter entirely.
+
 **The Filter box picks which veins get mined.** Whatever you type into the
 page's own Filter box narrows the veins the button works down, and not just the
 ones it draws -- so to mine one kind of vein, type the words its rows start
